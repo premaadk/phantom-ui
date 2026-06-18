@@ -75,10 +75,17 @@ export function findProjectRoot() {
 }
 
 export function readDeps(root) {
+	let raw;
 	try {
-		const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
-		return Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
+		raw = readFileSync(join(root, "package.json"), "utf8");
 	} catch {
+		return [];
+	}
+	try {
+		const pkg = JSON.parse(raw);
+		return Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
+	} catch (err) {
+		console.warn(`phantom-ui: failed to parse ${join(root, "package.json")}: ${err.message}`);
 		return [];
 	}
 }
@@ -121,7 +128,13 @@ export function findEntryFile(root, ssrFramework) {
 }
 
 export function injectCSSImport(filePath) {
-	const content = readFileSync(filePath, "utf8");
+	let content;
+	try {
+		content = readFileSync(filePath, "utf8");
+	} catch (err) {
+		console.error(`phantom-ui: failed to read ${filePath}: ${err.message}`);
+		return false;
+	}
 	if (content.includes("phantom-ui/ssr.css")) return false;
 
 	const ext = filePath.split(".").pop();
@@ -135,20 +148,25 @@ export function injectCSSImport(filePath) {
 
 export function injectIntoSFC(filePath, content, ext) {
 	const scriptMatch = content.match(/<script[^>]*>/);
-	if (scriptMatch) {
-		const insertPos = scriptMatch.index + scriptMatch[0].length;
-		const afterScript = content.slice(insertPos);
-		const indentMatch = afterScript.match(/\n(\s+)\S/);
-		const indent = indentMatch ? indentMatch[1] : "";
-		const newContent = `${content.slice(0, insertPos)}\n${indent}${CSS_IMPORT}${content.slice(insertPos)}`;
-		writeFileSync(filePath, newContent);
-		return true;
-	}
+	try {
+		if (scriptMatch) {
+			const insertPos = scriptMatch.index + scriptMatch[0].length;
+			const afterScript = content.slice(insertPos);
+			const indentMatch = afterScript.match(/\n(\s+)\S/);
+			const indent = indentMatch ? indentMatch[1] : "";
+			const newContent = `${content.slice(0, insertPos)}\n${indent}${CSS_IMPORT}${content.slice(insertPos)}`;
+			writeFileSync(filePath, newContent);
+			return true;
+		}
 
-	// No <script> block — create one
-	const tag = ext === "vue" ? "<script setup>" : "<script>";
-	writeFileSync(filePath, `${tag}\n${CSS_IMPORT}\n</script>\n\n${content}`);
-	return true;
+		// No <script> block — create one
+		const tag = ext === "vue" ? "<script setup>" : "<script>";
+		writeFileSync(filePath, `${tag}\n${CSS_IMPORT}\n</script>\n\n${content}`);
+		return true;
+	} catch (err) {
+		console.error(`phantom-ui: failed to write ${filePath}: ${err.message}`);
+		return false;
+	}
 }
 
 export function injectIntoJS(filePath, content) {
@@ -162,13 +180,21 @@ export function injectIntoJS(filePath, content) {
 	}
 
 	lines.splice(insertAt, 0, CSS_IMPORT);
-	writeFileSync(filePath, lines.join("\n"));
+	try {
+		writeFileSync(filePath, lines.join("\n"));
+	} catch (err) {
+		console.error(`phantom-ui: failed to write ${filePath}: ${err.message}`);
+		return false;
+	}
 	return true;
 }
 
 function main() {
 	const root = findProjectRoot();
-	if (!root) process.exit(0);
+	if (!root) {
+		console.warn("phantom-ui: could not find project root (no package.json found).");
+		process.exit(1);
+	}
 
 	const deps = readDeps(root);
 	const framework = detectFramework(deps);
@@ -184,8 +210,13 @@ function main() {
 		const srcDir = findSrcDir(root);
 		const outPath = join(srcDir, DTS_FILENAME);
 		if (!existsSync(outPath)) {
-			writeFileSync(outPath, template);
-			console.log(`phantom-ui: created ${outPath} (${framework} JSX types)`);
+			try {
+				writeFileSync(outPath, template);
+				console.log(`phantom-ui: created ${outPath} (${framework} JSX types)`);
+			} catch (err) {
+				console.error(`phantom-ui: failed to write ${outPath}: ${err.message}`);
+				process.exit(1);
+			}
 		} else {
 			console.log(`${outPath} already exists. Skipping.`);
 		}
