@@ -106,6 +106,8 @@ export function extractElementInfo(
 			return;
 		}
 
+		if (!el.isConnected) return;
+
 		const rect = el.getBoundingClientRect();
 
 		const overrideW = Number(el.getAttribute(SHIMMER_WIDTH_ATTR)) || 0;
@@ -136,7 +138,12 @@ export function extractElementInfo(
 			(pierceShadow && hasOnlySlotChildren(el));
 
 		if (shouldCapture) {
-			const style = getComputedStyle(el);
+			let style: CSSStyleDeclaration;
+			try {
+				style = getComputedStyle(el);
+			} catch {
+				return;
+			}
 			const borderRadius = style.borderRadius;
 
 			// For table cells with text, measure actual text width
@@ -180,10 +187,16 @@ export function extractElementInfo(
 }
 
 export function extractContainerInfo(element: Element, parentRect: DOMRect): ContainerInfo | null {
+	if (!element.isConnected) return null;
 	const rect = element.getBoundingClientRect();
 	if (rect.width === 0 || rect.height === 0) return null;
 
-	const style = getComputedStyle(element);
+	let style: CSSStyleDeclaration;
+	try {
+		style = getComputedStyle(element);
+	} catch {
+		return null;
+	}
 	const bg = style.backgroundColor;
 	const borderWidth = style.borderWidth;
 	const borderStyle = style.borderStyle;

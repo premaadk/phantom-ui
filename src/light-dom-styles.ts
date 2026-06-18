@@ -46,11 +46,16 @@ export function injectLightDomStyles(): void {
  * (the most common icon-system layout: an empty element with the mask on a pseudo).
  */
 export function isMaskedGraphic(el: Element): boolean {
-	for (const pseudo of [null, "::before", "::after"]) {
-		const style = getComputedStyle(el, pseudo);
-		const mask =
-			style.getPropertyValue("mask-image") || style.getPropertyValue("-webkit-mask-image");
-		if (mask && mask !== "none") return true;
+	if (!el.isConnected) return false;
+	try {
+		for (const pseudo of [null, "::before", "::after"]) {
+			const style = getComputedStyle(el, pseudo);
+			const mask =
+				style.getPropertyValue("mask-image") || style.getPropertyValue("-webkit-mask-image");
+			if (mask && mask !== "none") return true;
+		}
+	} catch {
+		return false;
 	}
 	return false;
 }

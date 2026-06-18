@@ -20,6 +20,7 @@ import { injectLightDomStyles } from "./light-dom-styles.js";
 import { phantomUiStyles } from "./phantom-ui.styles.js";
 
 export type { PhantomUiAttributes, SolidPhantomUiAttributes } from "./types.js";
+
 import "./types.js";
 import type { Animation, ShimmerDirection } from "./types.js";
 
@@ -295,66 +296,68 @@ export class PhantomUi extends LitElement {
 		// observer stays off until it is re-observed at the end of this method.
 		if (this._mutationObserver) this._mutationObserver.disconnect();
 
-		const assignedElements = slot.assignedElements({ flatten: true });
-		const allBlocks: ElementInfo[] = [];
+		try {
+			const assignedElements = slot.assignedElements({ flatten: true });
+			const allBlocks: ElementInfo[] = [];
 
-		this._visibility.apply(assignedElements);
+			this._visibility.apply(assignedElements);
 
-		for (const el of assignedElements) {
-			const blocks = extractElementInfo(el, hostRect, this.pierceShadow);
-			allBlocks.push(...blocks);
-		}
-
-		if (this.count > 1 && allBlocks.length > 0) {
-			let slotHeight = 0;
 			for (const el of assignedElements) {
-				const rect = el.getBoundingClientRect();
-				slotHeight = Math.max(slotHeight, rect.bottom - hostRect.top);
+				const blocks = extractElementInfo(el, hostRect, this.pierceShadow);
+				allBlocks.push(...blocks);
 			}
 
-			const containers: ContainerInfo[] = [];
-			for (const el of assignedElements) {
-				const info = extractContainerInfo(el, hostRect);
-				if (info) containers.push(info);
-			}
-
-			const baseBlocks = [...allBlocks];
-			for (let i = 1; i < this.count; i++) {
-				const offset = i * (slotHeight + this.countGap);
-				for (const c of containers) {
-					allBlocks.push({
-						x: c.x,
-						y: c.y + offset,
-						width: c.width,
-						height: c.height,
-						borderRadius: c.borderRadius,
-						isContainer: true,
-						containerBg: c.backgroundColor,
-						containerBorder: c.border,
-						containerShadow: c.boxShadow,
-					});
+			if (this.count > 1 && allBlocks.length > 0) {
+				let slotHeight = 0;
+				for (const el of assignedElements) {
+					const rect = el.getBoundingClientRect();
+					slotHeight = Math.max(slotHeight, rect.bottom - hostRect.top);
 				}
-				for (const block of baseBlocks) {
-					allBlocks.push({
-						...block,
-						y: block.y + offset,
-					});
+
+				const containers: ContainerInfo[] = [];
+				for (const el of assignedElements) {
+					const info = extractContainerInfo(el, hostRect);
+					if (info) containers.push(info);
 				}
+
+				const baseBlocks = [...allBlocks];
+				for (let i = 1; i < this.count; i++) {
+					const offset = i * (slotHeight + this.countGap);
+					for (const c of containers) {
+						allBlocks.push({
+							x: c.x,
+							y: c.y + offset,
+							width: c.width,
+							height: c.height,
+							borderRadius: c.borderRadius,
+							isContainer: true,
+							containerBg: c.backgroundColor,
+							containerBorder: c.border,
+							containerShadow: c.boxShadow,
+						});
+					}
+					for (const block of baseBlocks) {
+						allBlocks.push({
+							...block,
+							y: block.y + offset,
+						});
+					}
+				}
+				const totalHeight = this.count * slotHeight + (this.count - 1) * this.countGap;
+				this.style.minHeight = `${totalHeight}px`;
+			} else {
+				this.style.minHeight = "";
 			}
-			const totalHeight = this.count * slotHeight + (this.count - 1) * this.countGap;
-			this.style.minHeight = `${totalHeight}px`;
-		} else {
-			this.style.minHeight = "";
-		}
 
-		this._blocks = allBlocks;
-
-		if (this._mutationObserver) {
-			this._mutationObserver.observe(this, {
-				childList: true,
-				subtree: true,
-				attributes: true,
-			});
+			this._blocks = allBlocks;
+		} finally {
+			if (this._mutationObserver) {
+				this._mutationObserver.observe(this, {
+					childList: true,
+					subtree: true,
+					attributes: true,
+				});
+			}
 		}
 	}
 
