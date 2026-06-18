@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const DTS_FILENAME = "phantom-ui.d.ts";
@@ -62,13 +62,17 @@ export const SSR_ENTRY_FILES = {
 };
 
 export function findProjectRoot() {
-	if (process.env.INIT_CWD && existsSync(join(process.env.INIT_CWD, "package.json"))) {
-		return process.env.INIT_CWD;
+	if (process.env.INIT_CWD) {
+		const resolved = resolve(process.env.INIT_CWD);
+		if (existsSync(join(resolved, "package.json"))) {
+			return resolved;
+		}
 	}
 
-	let dir = process.cwd();
-	if (dir.includes("node_modules")) {
-		dir = dir.slice(0, dir.indexOf("node_modules") - 1);
+	let dir = resolve(process.cwd());
+	const nmIndex = dir.indexOf(`${join("node_modules")}`);
+	if (nmIndex !== -1) {
+		dir = dir.slice(0, nmIndex > 0 ? nmIndex - 1 : nmIndex);
 	}
 	if (existsSync(join(dir, "package.json"))) return dir;
 	return null;
