@@ -14,6 +14,7 @@ import {
 	SHIMMER_NO_CHILDREN_ATTR,
 	SHIMMER_WIDTH_ATTR,
 } from "./constants.js";
+import { normalizeBorderRadius, relativePosition } from "./dom-utils.js";
 
 interface BaseInfo {
 	x: number;
@@ -150,21 +151,19 @@ export function extractElementInfo(
 				el.removeChild(span);
 
 				results.push({
-					x: rect.left - parentRect.left,
-					y: rect.top - parentRect.top,
+					...relativePosition(rect, parentRect),
 					width: Math.min(spanRect.width, rect.width),
 					height: h,
-					borderRadius: borderRadius === "0px" ? "" : borderRadius,
+					borderRadius: normalizeBorderRadius(borderRadius),
 				});
 				return;
 			}
 
 			results.push({
-				x: rect.left - parentRect.left,
-				y: rect.top - parentRect.top,
+				...relativePosition(rect, parentRect),
 				width: w,
 				height: h,
-				borderRadius: borderRadius === "0px" ? "" : borderRadius,
+				borderRadius: normalizeBorderRadius(borderRadius),
 			});
 			return;
 		}
@@ -200,11 +199,10 @@ export function extractContainerInfo(element: Element, parentRect: DOMRect): Con
 	const borderStr = hasBorder ? `${borderWidth} ${borderStyle} ${borderColor}` : "";
 
 	return {
-		x: rect.left - parentRect.left,
-		y: rect.top - parentRect.top,
+		...relativePosition(rect, parentRect),
 		width: rect.width,
 		height: rect.height,
-		borderRadius: radius === "0px" ? "" : radius,
+		borderRadius: normalizeBorderRadius(radius),
 		backgroundColor: isTransparent ? "" : bg,
 		border: borderStr,
 		boxShadow: hasShadow ? shadow : "",

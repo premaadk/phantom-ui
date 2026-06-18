@@ -1,6 +1,31 @@
 import type { Meta, StoryObj } from "@storybook/web-components";
+import type { TemplateResult } from "lit";
 import { html } from "lit";
 import "./phantom-ui.js";
+
+interface PhantomStoryArgs {
+	loading: boolean;
+	"shimmer-color": string;
+	"background-color": string;
+	duration: number;
+	"fallback-radius": number;
+	[key: string]: unknown;
+}
+
+function phantomWrapper(args: Record<string, unknown>, content: TemplateResult) {
+	const a = args as PhantomStoryArgs;
+	return html`
+		<phantom-ui
+			?loading=${a.loading}
+			shimmer-color=${a["shimmer-color"]}
+			background-color=${a["background-color"]}
+			duration=${a.duration}
+			fallback-radius=${a["fallback-radius"]}
+		>
+			${content}
+		</phantom-ui>
+	`;
+}
 
 const meta: Meta = {
 	title: "Components/PhantomUi",
@@ -80,13 +105,9 @@ const cardStyles = html`
 export const UserCard: Story = {
 	render: (args) => html`
     ${cardStyles}
-    <phantom-ui
-      ?loading=${args.loading}
-      shimmer-color=${args["shimmer-color"]}
-      background-color=${args["background-color"]}
-      duration=${args.duration}
-      fallback-radius=${args["fallback-radius"]}
-    >
+    ${phantomWrapper(
+			args,
+			html`
       <div class="card">
         <div class="card-header">
           <img
@@ -111,7 +132,8 @@ export const UserCard: Story = {
           <span class="tag">Go</span>
         </div>
       </div>
-    </phantom-ui>
+    `,
+		)}
   `,
 };
 
@@ -168,13 +190,9 @@ const listStyles = html`
 export const NotificationList: Story = {
 	render: (args) => html`
     ${listStyles}
-    <phantom-ui
-      ?loading=${args.loading}
-      shimmer-color=${args["shimmer-color"]}
-      background-color=${args["background-color"]}
-      duration=${args.duration}
-      fallback-radius=${args["fallback-radius"]}
-    >
+    ${phantomWrapper(
+			args,
+			html`
       <div class="list">
         <div class="list-item">
           <div class="list-avatar"></div>
@@ -206,7 +224,8 @@ export const NotificationList: Story = {
           </div>
         </div>
       </div>
-    </phantom-ui>
+    `,
+		)}
   `,
 };
 
@@ -250,13 +269,9 @@ const statsStyles = html`
 export const StatsGrid: Story = {
 	render: (args) => html`
     ${statsStyles}
-    <phantom-ui
-      ?loading=${args.loading}
-      shimmer-color=${args["shimmer-color"]}
-      background-color=${args["background-color"]}
-      duration=${args.duration}
-      fallback-radius=${args["fallback-radius"]}
-    >
+    ${phantomWrapper(
+			args,
+			html`
       <div class="stats-grid">
         <div class="stat-card">
           <div class="stat-label">Revenue</div>
@@ -279,7 +294,8 @@ export const StatsGrid: Story = {
           <div class="stat-change up">-18.4%</div>
         </div>
       </div>
-    </phantom-ui>
+    `,
+		)}
   `,
 };
 
@@ -334,13 +350,9 @@ const tableStyles = html`
 export const DataTable: Story = {
 	render: (args) => html`
     ${tableStyles}
-    <phantom-ui
-      ?loading=${args.loading}
-      shimmer-color=${args["shimmer-color"]}
-      background-color=${args["background-color"]}
-      duration=${args.duration}
-      fallback-radius=${args["fallback-radius"]}
-    >
+    ${phantomWrapper(
+			args,
+			html`
       <table class="data-table">
         <thead>
           <tr>
@@ -377,7 +389,8 @@ export const DataTable: Story = {
           </tr>
         </tbody>
       </table>
-    </phantom-ui>
+    `,
+		)}
   `,
 };
 
@@ -422,13 +435,9 @@ const articleStyles = html`
 export const ArticleCard: Story = {
 	render: (args) => html`
     ${articleStyles}
-    <phantom-ui
-      ?loading=${args.loading}
-      shimmer-color=${args["shimmer-color"]}
-      background-color=${args["background-color"]}
-      duration=${args.duration}
-      fallback-radius=${args["fallback-radius"]}
-    >
+    ${phantomWrapper(
+			args,
+			html`
       <div class="article">
         <img
           class="article-cover"
@@ -444,7 +453,8 @@ export const ArticleCard: Story = {
           </p>
         </div>
       </div>
-    </phantom-ui>
+    `,
+		)}
   `,
 };
 
