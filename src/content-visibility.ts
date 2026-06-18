@@ -1,5 +1,6 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
 import { GRAPHIC_ATTR, SHIMMER_IGNORE_ATTR } from "./constants.js";
+import { walkDOMTree } from "./dom-utils.js";
 import { hideShadowRoot, isMaskedGraphic, unhideShadowRoot } from "./light-dom-styles.js";
 
 type Host = ReactiveControllerHost & { pierceShadow: boolean };
@@ -52,15 +53,16 @@ export class ContentVisibilityController implements ReactiveController {
 	 * would otherwise show their real content through the shimmer overlay.
 	 */
 	private _hideShadowContent(roots: Element[]): void {
-		const visit = (el: Element): void => {
-			if (el.shadowRoot) {
-				hideShadowRoot(el.shadowRoot);
-				this._hiddenRoots.add(el.shadowRoot);
-				for (const child of el.shadowRoot.children) visit(child);
-			}
-			for (const child of el.children) visit(child);
-		};
-		for (const el of roots) visit(el);
+		walkDOMTree(
+			roots,
+			(el) => {
+				if (el.shadowRoot) {
+					hideShadowRoot(el.shadowRoot);
+					this._hiddenRoots.add(el.shadowRoot);
+				}
+			},
+			true,
+		);
 	}
 
 	private _restoreShadowContent(): void {
@@ -76,17 +78,16 @@ export class ContentVisibilityController implements ReactiveController {
 	 * and (when piercing) shadow roots.
 	 */
 	private _markGraphics(roots: Element[]): void {
-		const visit = (el: Element): void => {
-			if (isMaskedGraphic(el)) {
-				el.setAttribute(GRAPHIC_ATTR, "");
-				this._markedGraphics.add(el);
-			}
-			if (this.host.pierceShadow && el.shadowRoot) {
-				for (const child of el.shadowRoot.children) visit(child);
-			}
-			for (const child of el.children) visit(child);
-		};
-		for (const el of roots) visit(el);
+		walkDOMTree(
+			roots,
+			(el) => {
+				if (isMaskedGraphic(el)) {
+					el.setAttribute(GRAPHIC_ATTR, "");
+					this._markedGraphics.add(el);
+				}
+			},
+			this.host.pierceShadow,
+		);
 	}
 
 	private _restoreGraphics(): void {
@@ -104,18 +105,16 @@ export class ContentVisibilityController implements ReactiveController {
 	 * pierced shadow content is covered without walking it.
 	 */
 	private _applyInert(roots: Element[]): void {
-		const walk = (el: Element): void => {
-			if (el.hasAttribute(SHIMMER_IGNORE_ATTR)) return;
+		walkDOMTree(roots, (el) => {
+			if (el.hasAttribute(SHIMMER_IGNORE_ATTR)) return true;
 			if (!el.querySelector(`[${SHIMMER_IGNORE_ATTR}]`)) {
 				if (!el.hasAttribute("inert")) {
 					el.setAttribute("inert", "");
 					this._inertedElements.add(el);
 				}
-				return;
+				return true;
 			}
-			for (const child of el.children) walk(child);
-		};
-		for (const el of roots) walk(el);
+		});
 	}
 
 	private _restoreInert(): void {

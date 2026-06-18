@@ -83,8 +83,12 @@ export function readDeps(root) {
 	}
 }
 
+function hasDep(deps, name) {
+	return deps.includes(name);
+}
+
 export function detectFramework(deps) {
-	const has = (name) => deps.includes(name);
+	const has = (name) => hasDep(deps, name);
 	if (has("react") || has("next") || has("@remix-run/react")) return "react";
 	if (has("solid-js")) return "solid";
 	if (has("@builder.io/qwik")) return "qwik";
@@ -95,7 +99,7 @@ export function detectFramework(deps) {
 }
 
 export function detectSSRFramework(deps) {
-	const has = (name) => deps.includes(name);
+	const has = (name) => hasDep(deps, name);
 	if (has("next")) return "next";
 	if (has("@remix-run/react")) return "remix";
 	if (has("nuxt")) return "nuxt";
